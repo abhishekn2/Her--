@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Hi, Darling 💕</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600;700&family=Quicksand:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ==========================================================================
+   0. DESIGN TOKENS
+   ========================================================================== */
+:root{
+  --bg-blush:      #FFE4EC;
+  --bg-petal:      #FFD6E8;
+  --bg-milk:       #FFF5F8;
+  --accent-rose:   #FF6FAE;
+  --accent-coral:  #FF8FB8;
+  --accent-pale:   #FFB6C1;
+  --ink:           #7A3B54;      /* readable warm plum, not pure black */
+  --ink-soft:      #A9607F;
+  --white:         #FFFFFF;
+  --gold-spark:    #FFE1AE;
+
+  --font-display: 'Dancing Script', cursive;
+  --font-body:    'Quicksand', sans-serif;
+  --font-ui:      'Poppins', sans-serif;
+
+  --glass-bg: rgba(255,255,255,0.45);
+  --glass-border: rgba(255,255,255,0.65);
+  --shadow-soft: 0 20px 60px rgba(255,111,174,0.25);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+
+body{
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: linear-gradient(160deg, var(--bg-milk) 0%, var(--bg-blush) 45%, var(--bg-petal) 100%);
+  overflow-x:hidden;
+  cursor:none; /* replaced by custom heart cursor on desktop */
+  -webkit-font-smoothing:antialiased;
+}
+@media (hover:none){ body{ cursor:auto; } }
+
+::selection{ background: var(--accent-rose); color:white; }
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important;}
+}
+
+h1,h2,h3{ font-family: var(--font-display); color: var(--accent-rose); font-weight:600; }
+p{ line-height:1.75; }
+
+/* ==========================================================================
+   1. CUSTOM CURSOR (glowing heart) — desktop only
+   ========================================================================== */
+#cursor-heart{
+  position:fixed; top:0; left:0; width:26px; height:26px; pointer-events:none;
+  z-index:9999; transform:translate(-50%,-50%); font-size:22px; line-height:1;
+  filter: drop-shadow(0 0 6px rgba(255,111,174,0.85)) drop-shadow(0 0 14px rgba(255,182,193,0.6));
+  transition: transform .08s ease-out;
+  will-change: left, top;
+}
+@media (hover:none){ #cursor-heart{ display:none; } }
+
+/* ==========================================================================
+   2. AMBIENT BACKGROUND LAYERS (hearts, sparkles, clouds)
+   ========================================================================== */
+#ambient-layer{
+  position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+}
+.floaty{
+  position:absolute; will-change: transform, opacity; opacity:0.8;
+}
+.floaty.heart{ color: var(--accent-pale); font-size: 22px; animation: floatUp linear infinite; }
+.floaty.spark{ color: var(--gold-spark); font-size: 12px; animation: sparkle 3.2s ease-in-out infinite; }
+.cloud{
+  position:absolute; opacity:0.55; filter:blur(0.5px);
+  animation: driftCloud linear infinite;
+}
+.cloud svg{ width:160px; height:auto; }
+
+@keyframes floatUp{
+  0%{ transform: translateY(110vh) translateX(0) rotate(0deg); opacity:0; }
+  8%{ opacity:0.9; }
+  100%{ transform: translateY(-10vh) translateX(30px) rotate(25deg); opacity:0; }
+}
+@keyframes sparkle{
+  0%,100%{ opacity:0; transform:scale(0.4) rotate(0deg); }
+  50%{ opacity:1; transform:scale(1) rotate(90deg); }
+}
+@keyframes driftCloud{
+  0%{ transform: translateX(-20vw); }
+  100%{ transform: translateX(120vw); }
+}
+
+/* Paw prints trail that appears while scrolling */
+.paw-trail{
+  position:fixed; font-size:16px; color: var(--accent-rose); opacity:0.55;
+  pointer-events:none; z-index:2; animation: pawFade 1.4s ease-out forwards;
+}
+@keyframes pawFade{
+  0%{ opacity:0.6; transform: scale(1) rotate(var(--rot,0deg)); }
+  100%{ opacity:0; transform: scale(1.3) rotate(var(--rot,0deg)) translateY(-14px); }
+}
+
+/* ==========================================================================
+   3. SCROLL PROGRESS — paw print indicator (side, desktop) / top (mobile)
+   ========================================================================== */
+#progress-trail{
+  position:fixed; right:22px; top:50%; transform:translateY(-50%);
+  z-index:50; display:flex; flex-direction:column; gap:14px; align-items:center;
+}
+#progress-trail .step{
+  font-size:18px; opacity:0.3; transition: opacity .4s ease, transform .4s ease;
+  transform: scale(0.85);
+}
+#progress-trail .step.active{ opacity:1; transform:scale(1.15); }
+@media (max-width:700px){
+  #progress-trail{ right:10px; gap:9px; }
+  #progress-trail .step{ font-size:13px; }
+}
+
+/* ==========================================================================
+   4. MUSIC PLAYER — original ambient piano melody, generated in-browser
+   ========================================================================== */
+#music-toggle{
+  position:fixed; bottom:22px; right:22px; z-index:60;
+  display:flex; align-items:center; gap:10px;
+  background: var(--glass-bg); backdrop-filter: blur(14px);
+  border:1px solid var(--glass-border); border-radius:999px;
+  padding:10px 16px; box-shadow: var(--shadow-soft);
+  font-family: var(--font-ui); font-size:13px; color: var(--ink);
+  cursor:pointer; user-select:none; transition: transform .25s ease;
+}
+#music-toggle:hover{ transform: translateY(-2px) scale(1.03); }
+#music-toggle .note-icon{ font-size:16px; }
+#music-toggle .label{ max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#music-toggle .bars{ display:flex; gap:2px; align-items:flex-end; height:14px; }
+#music-toggle .bars span{
+  width:3px; background: var(--accent-rose); border-radius:2px; height:4px;
+  transition: height .2s ease; opacity:0.4;
+}
+#music-toggle.playing .bars span{ animation: bar 0.9s ease-in-out infinite; opacity:1; }
+#music-toggle .bars span:nth-child(2){ animation-delay:.15s; }
+#music-toggle .bars span:nth-child(3){ animation-delay:.3s; }
+@keyframes bar{ 0%,100%{ height:4px; } 50%{ height:14px; } }
+
+@media (max-width:700px){
+  #music-toggle{ padding:10px 12px; }
+  #music-toggle .label{ max-width:110px; font-size:11px; }
+}
+
+/* ==========================================================================
+   5. SECTION SCAFFOLDING
+   ========================================================================== */
+section{
+  position:relative; min-height:100vh; width:100%;
+  display:flex; align-items:center; justify-content:center;
+  padding: 90px 20px; z-index:1;
+}
+
+.reveal{ opacity:0; transform: translateY(36px); transition: opacity .9s cubic-bezier(.22,1,.36,1), transform .9s cubic-bezier(.22,1,.36,1); }
+.reveal.in{ opacity:1; transform: translateY(0); }
+.reveal.scale{ transform: translateY(20px) scale(0.92); }
+.reveal.scale.in{ transform: translateY(0) scale(1); }
+
+.corner-cat{
+  position:absolute; font-size:56px; filter: drop-shadow(0 6px 10px rgba(255,111,174,0.25));
+  animation: earWiggle 4.5s ease-in-out infinite;
+}
+.corner-cat.tl{ top:26px; left:26px; }
+.corner-cat.br{ bottom:26px; right:26px; transform:scaleX(-1); }
+@keyframes earWiggle{
+  0%,85%,100%{ transform: rotate(0deg); }
+  88%{ transform: rotate(-6deg); }
+  91%{ transform: rotate(6deg); }
+  94%{ transform: rotate(-3deg); }
+}
+.corner-cat.br{ animation: earWiggleFlip 4.5s ease-in-out infinite; }
+@keyframes earWiggleFlip{
+  0%,85%,100%{ transform: scaleX(-1) rotate(0deg); }
+  88%{ transform: scaleX(-1) rotate(-6deg); }
+  91%{ transform: scaleX(-1) rotate(6deg); }
+  94%{ transform: scaleX(-1) rotate(-3deg); }
+}
+@media (max-width:700px){ .corner-cat{ font-size:34px; } }
+
+/* Glass card, the recurring "storybook page" container */
+.glass-card{
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border:1px solid var(--glass-border);
+  border-radius: 32px;
+  box-shadow: var(--shadow-soft);
+  padding: 48px 42px;
+  max-width: 620px;
+  width:100%;
+  text-align:center;
+  position:relative;
+}
+.glass-card::before{ /* glass reflection sheen */
+  content:''; position:absolute; top:0; left:0; right:0; height:45%;
+  background: linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0));
+  border-radius: 32px 32px 60% 60% / 32px 32px 30px 30px;
+  pointer-events:none;
+}
+@media (max-width:700px){ .glass-card{ padding:34px 24px; border-radius:24px; } }
+
+.eyebrow{
+  font-family: var(--font-ui); letter-spacing:2.5px; text-transform:uppercase;
+  font-size:11px; color: var(--ink-soft); margin-bottom:10px; display:block;
+}
+
+/* Speech bubble for the cat companion */
+.speech-bubble{
+  position:relative; display:inline-block; background:white; color: var(--ink);
+  font-family: var(--font-ui); font-size:13px; padding:8px 14px; border-radius:16px;
+  box-shadow: 0 6px 18px rgba(255,111,174,0.2); margin-top:10px;
+}
+.speech-bubble::after{
+  content:''; position:absolute; bottom:-7px; left:24px; width:14px; height:14px;
+  background:white; clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+/* Buttons */
+.btn{
+  font-family: var(--font-ui); font-weight:600; font-size:15px;
+  border:none; border-radius:999px; padding:16px 34px; cursor:pointer;
+  background: linear-gradient(135deg, var(--accent-rose), var(--accent-coral));
+  color:white; box-shadow: 0 14px 30px rgba(255,111,174,0.4);
+  transition: transform .25s ease, box-shadow .25s ease;
+  position:relative; overflow:hidden;
+}
+.btn:hover{ transform: translateY(-3px) scale(1.03); box-shadow: 0 18px 36px rgba(255,111,174,0.5); }
+.btn:active{ transform: translateY(0) scale(0.98); }
+.btn.ghost{
+  background: transparent; color: var(--accent-rose); border:2px solid var(--accent-pale);
+  box-shadow:none;
+}
+
+/* ==========================================================================
+   6. LANDING SECTION
+   ========================================================================== */
+#landing{ text-align:center; }
+#landing .cat-hero{
+  font-size:70px; display:inline-block; animation: bob 3.2s ease-in-out infinite;
+}
+@keyframes bob{ 0%,100%{ transform: translateY(0) rotate(-2deg);} 50%{ transform: translateY(-10px) rotate(2deg);} }
+
+#landing h1{ font-size: clamp(32px,6vw,52px); margin: 6px 0 4px; }
+#landing .sub{ font-family: var(--font-ui); font-size:14px; color: var(--ink-soft); margin-bottom:22px; }
+#landing p{ font-size:16px; margin-bottom:10px; }
+#landing .signature{ font-family: var(--font-display); font-size:22px; color: var(--accent-rose); margin-top:18px; }
+
+/* ==========================================================================
+   7. STORY CHAPTERS
+   ========================================================================== */
+.chapter .eyebrow::before{ content:'🐾 '; }
+.chapter h2{ font-size: clamp(28px,5vw,42px); margin-bottom:18px; }
+.chapter p{ font-size:16px; margin-bottom:14px; }
+.chapter .cat-illustration{ font-size:52px; margin-bottom:14px; display:inline-block; }
+
+.memory-row{ display:flex; gap:20px; align-items:center; justify-content:center; flex-wrap:wrap; margin-top:18px;}
+.memory-chip{
+  background:white; border-radius:18px; padding:14px 18px; box-shadow: 0 8px 22px rgba(255,111,174,0.18);
+  font-family: var(--font-ui); font-size:13px; max-width:220px; text-align:left;
+}
+.memory-chip .tag{ color: var(--accent-rose); font-weight:600; display:block; margin-bottom:4px; font-size:12px;}
+
+/* Sleeping cat easter egg */
+.sleepy-cat{ cursor:pointer !important; transition: transform .3s ease; display:inline-block; }
+.sleepy-cat:hover{ transform: scale(1.08); }
+.sleepy-cat.awake{ animation: popAwake .5s ease; }
+@keyframes popAwake{ 0%{ transform:scale(1);} 40%{ transform:scale(1.3) rotate(-8deg);} 100%{ transform:scale(1);} }
+
+/* ==========================================================================
+   8. PROPOSAL SECTION
+   ========================================================================== */
+#proposal{ text-align:center; }
+#proposal .ring{ font-size:60px; animation: shine 2.4s ease-in-out infinite; }
+@keyframes shine{ 0%,100%{ filter:drop-shadow(0 0 0px gold);} 50%{ filter:drop-shadow(0 0 14px var(--gold-spark));} }
+#proposal h2{ font-size: clamp(30px,6vw,46px); margin: 10px 0 22px; }
+.answer-row{ display:flex; gap:22px; justify-content:center; margin-top:26px; flex-wrap:wrap; position:relative; min-height:70px;}
+#noBtn{ position:relative; transition: transform .18s ease-out, left .18s ease-out, top .18s ease-out; }
+
+/* Heart click easter egg counter hint */
+.heart-click{ cursor:pointer !important; user-select:none; display:inline-block; }
+
+/* ==========================================================================
+   9. CELEBRATION SECTION
+   ========================================================================== */
+#celebration{ display:none; text-align:center; }
+#celebration.show{ display:flex; }
+#celebration h2{ font-size: clamp(34px,7vw,58px); }
+#celebration .cats-row{ font-size:44px; margin-top:18px; letter-spacing:8px; }
+
+/* Confetti + fireworks canvas overlay */
+#fx-canvas{ position:fixed; inset:0; z-index:200; pointer-events:none; }
+
+/* Footer note */
+footer{
+  text-align:center; padding:30px 20px 60px; font-family: var(--font-ui);
+  font-size:12px; color: var(--ink-soft); position:relative; z-index:1;
+}
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div id="cursor-heart">💗</div>
+
+<!-- Ambient floating background (hearts / sparkles / clouds), injected by JS -->
+<div id="ambient-layer"></div>
+
+<!-- Scroll progress: paw prints leading to a heart -->
+<div id="progress-trail">
+  <span class="step" data-i="0">🐾</span>
+  <span class="step" data-i="1">🐾</span>
+  <span class="step" data-i="2">🐾</span>
+  <span class="step" data-i="3">🐾</span>
+  <span class="step" data-i="4">❤️</span>
+</div>
+
+<!-- Floating music player: original ambient piano melody, muted by default, no autoplay with sound -->
+<div id="music-toggle" role="button" aria-label="Toggle soft piano music">
+  <span class="note-icon">🎵</span>
+  <span class="label">A little tune for you</span>
+  <span class="bars"><span></span><span></span><span></span></span>
+</div>
+
+<!-- =====================================================================
+     LANDING SCREEN
+     ===================================================================== -->
+<section id="landing">
+  <span class="corner-cat tl">🐱</span>
+  <span class="corner-cat br">🐾</span>
+
+  <div class="glass-card reveal in">
+    <div class="cat-hero">🐱</div>
+    <span class="eyebrow">Hi Darling... 💕</span>
+    <h1>Hi, Darling.</h1>
+    <p>I know this is a little unexpected...</p>
+    <p>But I wanted to make something that's just for you.</p>
+    <p>Not a message.<br>Not a text.<br>Not a social media post.</p>
+    <p>A tiny little place on the internet where every word is about someone very special... <strong>You.</strong></p>
+    <p>So... take my hand <em>(well... your mouse 😸)</em>, scroll slowly, and let me tell you a little story.</p>
+    <p>I promise there are lots of cute cats, sweet memories, and one very important question waiting for you at the end.</p>
+    <p class="signature">Ready, Darling? Let's begin. 🩷</p>
+    <button class="btn" id="startBtn">💗 Let's Go Darling</button>
+  </div>
+</section>
+
+<!-- =====================================================================
+     CHAPTER 1 — the beginning
+     ===================================================================== -->
+<section class="chapter" id="chapter1">
+  <div class="glass-card reveal">
+    <span class="eyebrow">Chapter One</span>
+    <div class="cat-illustration sleepy-cat" id="sleepyCat" title="psst... click me">😴</div>
+    <h2>It started with just a chat.</h2>
+    <p>No fireworks. No grand entrance. We haven't even met in person yet — just messages, back and forth, on ordinary days.</p>
+    <p>And somehow, those little chats became the part of my day I looked forward to the most.</p>
+    <div class="speech-bubble" id="sleepySpeech">Zzz... 💤</div>
+    <div class="memory-row">
+      <div class="memory-chip"><span class="tag">No single spark</span>Honestly? I don't know exactly when it happened. There was no one big moment — it just quietly happened.</div>
+      <div class="memory-chip"><span class="tag">Just you</span>Somewhere in all those little chats, you became someone I looked forward to hearing from.</div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     CHAPTER 2 — falling
+     ===================================================================== -->
+<section class="chapter" id="chapter2">
+  <span class="corner-cat tl">🌸</span>
+  <div class="glass-card reveal scale">
+    <span class="eyebrow">Chapter Two</span>
+    <div class="cat-illustration">😳💗</div>
+    <h2>Somewhere along the way, I fell.</h2>
+    <p>Slowly, then all at once — the way the best things tend to happen. And we haven't even shared a single cup of coffee in person.</p>
+    <p>Just texts, replies, and little moments on a screen — and somehow that was enough to make you my favourite notification.</p>
+    <div class="speech-bubble">Someone really likes you 😸</div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     CHAPTER 3 — building up
+     ===================================================================== -->
+<section class="chapter" id="chapter3">
+  <span class="corner-cat br">🌷</span>
+  <div class="glass-card reveal">
+    <span class="eyebrow">Chapter Three</span>
+    <div class="cat-illustration">😻</div>
+    <h2>And somewhere in between all of it...</h2>
+    <p>I started paying attention to the little things you mentioned — the small stuff that tells me who you are.</p>
+    <p>Like how your face probably lights up around chocolates, how you have a soft spot for teddy toys, and how I noticed you really like earrings.</p>
+    <div class="speech-bubble" id="secretSpeech">I know a secret... 🤫</div>
+    <div class="memory-row">
+      <div class="memory-chip"><span class="tag">🍫 Chocolates</span>Noted. Someday I'd love to hand these to you myself.</div>
+      <div class="memory-chip"><span class="tag">🧸 Teddy toys</span>Also noted. One's already got your name on it.</div>
+      <div class="memory-chip"><span class="tag">💎 Earrings</span>Definitely noted. I pay attention when it's you.</div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     CHAPTER 4 — the almost-there
+     ===================================================================== -->
+<section class="chapter" id="chapter4">
+  <div class="glass-card reveal scale">
+    <span class="eyebrow">Almost there, Darling</span>
+    <div class="cat-illustration">💐🐱</div>
+    <h2>Keep going a little more...</h2>
+    <p>There's just one more page in this little story I've been building up the courage to write.</p>
+    <p>And it happens to be the most important one.</p>
+    <div class="speech-bubble">Almost there! 🐾</div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     CHAPTER 5 — no pressure, whatever you decide
+     ===================================================================== -->
+<section class="chapter" id="chapter5">
+  <span class="corner-cat tl">🕊️</span>
+  <div class="glass-card reveal">
+    <span class="eyebrow">Before you answer</span>
+    <div class="cat-illustration">🐱🤍</div>
+    <h2>Whatever you decide, it's okay.</h2>
+    <p>I'm not saying all this to put you on the spot. I just wanted to be honest instead of keeping quiet about it.</p>
+    <p>Whatever answer feels right to you — yes, not yet, or just no — I'll be genuinely okay with it. I'd rather know the truth than have you feel pressured.</p>
+    <div class="speech-bubble">Take your time, Darling 🐾</div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     THE PROPOSAL
+     ===================================================================== -->
+<section id="proposal">
+  <div class="glass-card reveal scale">
+    <div class="ring">🐱💗</div>
+    <span class="eyebrow">Okay, Darling. Here goes.</span>
+    <h2>I like you. Genuinely, quietly,<br>and for a while now.</h2>
+    <p>We haven't even met yet, and somehow you've become one of my favourite people to talk to. I'm not asking for forever — I just didn't want to keep this to myself anymore.</p>
+    <p>So here's my honest, slightly nervous question: would you like to see where this goes, Darling?</p>
+    <div class="answer-row">
+      <button class="btn" id="yesBtn">💗 I'd like that</button>
+      <button class="btn ghost" id="noBtn">Maybe not</button>
+    </div>
+    <p style="margin-top:22px;font-size:13px;color:var(--ink-soft);">
+      <span class="heart-click" id="hiddenHeart">🩷</span> tap me if you're feeling lucky
+    </p>
+  </div>
+</section>
+
+<!-- =====================================================================
+     CELEBRATION (revealed after "Yes")
+     ===================================================================== -->
+<section id="celebration">
+  <div class="glass-card reveal in">
+    <span class="eyebrow">Chapter Five — the best one</span>
+    <h2>You said yes. 🎉</h2>
+    <p>Well, Darling... he really worked hard for this. Can't wait to keep texting you, send you chocolates from afar, and hopefully meet you very soon.</p>
+    <div class="cats-row">😻 💗 🐱 🎊 😻</div>
+  </div>
+</section>
+
+<canvas id="fx-canvas"></canvas>
+
+<footer>made with 🩷 and a little too much coffee, just for you</footer>
+
+<script>
+/* =========================================================================
+   MODULE: CUSTOM CURSOR
+   ========================================================================= */
+(function customCursor(){
+  const cursor = document.getElementById('cursor-heart');
+  if (matchMedia('(hover:none)').matches) return;
+  window.addEventListener('mousemove', (e)=>{
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+  });
+  document.addEventListener('mousedown', ()=> cursor.style.transform='translate(-50%,-50%) scale(0.7)');
+  document.addEventListener('mouseup', ()=> cursor.style.transform='translate(-50%,-50%) scale(1)');
+})();
+
+/* =========================================================================
+   MODULE: AMBIENT BACKGROUND — floating hearts, sparkles, drifting clouds
+   ========================================================================= */
+(function ambientBackground(){
+  const layer = document.getElementById('ambient-layer');
+  const hearts = ['💗','💕','💖','🩷'];
+
+  function spawnHeart(){
+    const el = document.createElement('span');
+    el.className = 'floaty heart';
+    el.textContent = hearts[Math.floor(Math.random()*hearts.length)];
+    el.style.left = Math.random()*100 + 'vw';
+    const dur = 9 + Math.random()*8;
+    el.style.animationDuration = dur + 's';
+    el.style.fontSize = (14 + Math.random()*16) + 'px';
+    layer.appendChild(el);
+    setTimeout(()=> el.remove(), dur*1000 + 200);
+  }
+  function spawnSpark(){
+    const el = document.createElement('span');
+    el.className = 'floaty spark';
+    el.textContent = '✦';
+    el.style.left = Math.random()*100 + 'vw';
+    el.style.top = Math.random()*100 + 'vh';
+    el.style.animationDuration = (2.5 + Math.random()*2) + 's';
+    layer.appendChild(el);
+    setTimeout(()=> el.remove(), 5000);
+  }
+  function spawnCloud(){
+    const el = document.createElement('div');
+    el.className = 'cloud';
+    el.style.top = (Math.random()*40) + 'vh';
+    const dur = 40 + Math.random()*30;
+    el.style.animationDuration = dur + 's';
+    el.innerHTML = `<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="60" cy="60" rx="55" ry="30" fill="#ffffff" opacity="0.6"/>
+      <ellipse cx="110" cy="45" rx="45" ry="28" fill="#ffffff" opacity="0.55"/>
+      <ellipse cx="150" cy="65" rx="40" ry="24" fill="#ffffff" opacity="0.5"/>
+    </svg>`;
+    layer.appendChild(el);
+    setTimeout(()=> el.remove(), dur*1000 + 200);
+  }
+
+  setInterval(spawnHeart, 900);
+  setInterval(spawnSpark, 700);
+  setInterval(spawnCloud, 12000);
+  for(let i=0;i<4;i++) setTimeout(spawnCloud, i*2000);
+  for(let i=0;i<6;i++) setTimeout(spawnHeart, i*400);
+})();
+
+/* =========================================================================
+   MODULE: PAW PRINTS ON SCROLL
+   ========================================================================= */
+(function pawTrailOnScroll(){
+  let lastSpawn = 0;
+  window.addEventListener('scroll', ()=>{
+    const now = Date.now();
+    if(now - lastSpawn < 260) return;
+    lastSpawn = now;
+    const paw = document.createElement('div');
+    paw.className = 'paw-trail';
+    paw.textContent = '🐾';
+    paw.style.left = (10 + Math.random()*80) + 'vw';
+    paw.style.top = (window.scrollY % window.innerHeight) + Math.random()*60 + 'px';
+    paw.style.setProperty('--rot', (Math.random()*40-20)+'deg');
+    document.body.appendChild(paw);
+    setTimeout(()=> paw.remove(), 1500);
+  }, { passive:true });
+})();
+
+/* =========================================================================
+   MODULE: SCROLL REVEAL (IntersectionObserver) + PROGRESS TRAIL
+   ========================================================================= */
+(function scrollReveal(){
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting) e.target.classList.add('in');
+    });
+  }, { threshold: 0.25 });
+  revealEls.forEach(el=> io.observe(el));
+
+  // progress trail tied to section order
+  const sections = ['landing','chapter1','chapter2','chapter3','chapter4','chapter5','proposal'];
+  const steps = document.querySelectorAll('#progress-trail .step');
+  const secObserver = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        const idx = sections.indexOf(entry.target.id);
+        const stepIndex = Math.min(idx, steps.length-1);
+        steps.forEach((s,i)=> s.classList.toggle('active', i<=stepIndex));
+      }
+    });
+  }, { threshold:0.5 });
+  sections.forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) secObserver.observe(el);
+  });
+})();
+
+/* =========================================================================
+   MODULE: START BUTTON — smooth scroll to chapter 1
+   ========================================================================= */
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  document.getElementById('chapter1').scrollIntoView({ behavior:'smooth' });
+});
+
+/* =========================================================================
+   MODULE: EASTER EGGS
+   ========================================================================= */
+// 1) Sleeping cat wakes up on click, and after 5 clicks reveals a hidden line
+(function sleepyCatEgg(){
+  const cat = document.getElementById('sleepyCat');
+  const speech = document.getElementById('sleepySpeech');
+  let clicks = 0;
+  let awake = false;
+  cat.addEventListener('click', ()=>{
+    clicks++;
+    if(!awake){
+      awake = true;
+      cat.textContent = '😻';
+      cat.classList.add('awake');
+      speech.textContent = 'Meow ❤️ oh, hi darling!';
+    } else {
+      cat.classList.remove('awake');
+      void cat.offsetWidth; // restart animation
+      cat.classList.add('awake');
+    }
+    if(clicks >= 5){
+      speech.textContent = 'He really worked hard for this ❤️';
+    }
+  });
+})();
+
+// 2) Hidden heart — 10 clicks triggers mini fireworks
+(function heartClickEgg(){
+  const heart = document.getElementById('hiddenHeart');
+  let count = 0;
+  heart.addEventListener('click', ()=>{
+    count++;
+    heart.style.transform = 'scale(1.4)';
+    setTimeout(()=> heart.style.transform='scale(1)', 150);
+    if(count === 10){
+      launchFireworks(18);
+      count = 0;
+    }
+  });
+})();
+
+/* =========================================================================
+   MODULE: "NO" BUTTON DODGES THE CURSOR (playful, never truly clickable)
+   ========================================================================= */
+(function dodgingNoButton(){
+  const noBtn = document.getElementById('noBtn');
+  const row = document.querySelector('.answer-row');
+  let dodges = 0;
+  function dodge(){
+    dodges++;
+    const maxX = row.clientWidth - noBtn.clientWidth - 10;
+    const maxY = 60;
+    const x = Math.random()*maxX - maxX/2;
+    const y = Math.random()*maxY - maxY/2;
+    noBtn.style.position = 'relative';
+    noBtn.style.left = x + 'px';
+    noBtn.style.top = y + 'px';
+    if(dodges === 1) noBtn.textContent = 'Nice try 😸';
+    else if(dodges === 3) noBtn.textContent = "Nope, can't catch me";
+    else if(dodges >= 6) noBtn.textContent = "It's a yes, isn't it? 🩷";
+  }
+  noBtn.addEventListener('mouseenter', dodge);
+  noBtn.addEventListener('click', (e)=>{ e.preventDefault(); dodge(); });
+  noBtn.addEventListener('touchstart', (e)=>{ e.preventDefault(); dodge(); }, {passive:false});
+})();
+
+/* =========================================================================
+   MODULE: "YES" BUTTON — reveal celebration + confetti + fireworks
+   ========================================================================= */
+document.getElementById('yesBtn').addEventListener('click', ()=>{
+  const celebration = document.getElementById('celebration');
+  celebration.classList.add('show');
+  setTimeout(()=>{
+    celebration.scrollIntoView({ behavior:'smooth' });
+  }, 100);
+  launchConfetti();
+  setTimeout(()=> launchFireworks(24), 500);
+});
+
+/* =========================================================================
+   MODULE: CONFETTI + FIREWORKS (canvas, requestAnimationFrame)
+   ========================================================================= */
+const fxCanvas = document.getElementById('fx-canvas');
+const fxCtx = fxCanvas.getContext('2d');
+function resizeCanvas(){ fxCanvas.width = innerWidth; fxCanvas.height = innerHeight; }
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+let particles = [];
+function launchConfetti(){
+  const colors = ['#FF6FAE','#FF8FB8','#FFB6C1','#FFE1AE','#FFFFFF'];
+  for(let i=0;i<140;i++){
+    particles.push({
+      x: Math.random()*fxCanvas.width,
+      y: -20 - Math.random()*200,
+      vx: (Math.random()-0.5)*2.5,
+      vy: 2 + Math.random()*3,
+      size: 5 + Math.random()*6,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      rot: Math.random()*360,
+      vr: (Math.random()-0.5)*10,
+      life: 0,
+      type:'confetti'
+    });
+  }
+}
+function launchFireworks(count){
+  const cx = fxCanvas.width/2, cy = fxCanvas.height/2.6;
+  const colors = ['#FF6FAE','#FF8FB8','#FFE1AE','#FFFFFF'];
+  for(let i=0;i<count;i++){
+    const angle = (Math.PI*2)*(i/count);
+    const speed = 3 + Math.random()*3;
+    particles.push({
+      x: cx, y: cy,
+      vx: Math.cos(angle)*speed,
+      vy: Math.sin(angle)*speed,
+      size: 3+Math.random()*3,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      life:0, maxLife: 60+Math.random()*20,
+      type:'firework'
+    });
+  }
+}
+function tick(){
+  fxCtx.clearRect(0,0,fxCanvas.width, fxCanvas.height);
+  particles.forEach(p=>{
+    p.life++;
+    if(p.type==='confetti'){
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vy += 0.02;
+      fxCtx.save();
+      fxCtx.translate(p.x,p.y); fxCtx.rotate(p.rot*Math.PI/180);
+      fxCtx.fillStyle = p.color;
+      fxCtx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6);
+      fxCtx.restore();
+    } else {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.vx *= 0.99;
+      fxCtx.globalAlpha = Math.max(0, 1 - p.life/p.maxLife);
+      fxCtx.beginPath();
+      fxCtx.fillStyle = p.color;
+      fxCtx.arc(p.x,p.y,p.size,0,Math.PI*2);
+      fxCtx.fill();
+      fxCtx.globalAlpha = 1;
+    }
+  });
+  particles = particles.filter(p=>{
+    if(p.type==='confetti') return p.y < fxCanvas.height + 30 && p.life < 600;
+    return p.life < p.maxLife;
+  });
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* =========================================================================
+   MODULE: ORIGINAL AMBIENT PIANO MELODY (Web Audio synth, muted by default)
+   A gentle I–vi–IV–V chord progression, arpeggiated with soft attack/decay
+   envelopes and a light echo for warmth. Fully self-contained — no external
+   files or network calls, so it always works the moment the page opens.
+   No autoplay with sound — only starts after an explicit user click.
+   ========================================================================= */
+(function musicPlayer(){
+  const toggle = document.getElementById('music-toggle');
+  let audioCtx = null, delayNode = null, feedbackGain = null, wetGain = null;
+  let playing = false, loopTimer = null;
+
+  // C major - A minor - F major - G major (I - vi - IV - V), a warm, classic progression
+  const progression = [
+    [261.63, 329.63, 392.00, 523.25], // C E G C
+    [220.00, 261.63, 329.63, 440.00], // A C E A
+    [174.61, 220.00,261.63,349.23],  // F A C F
+    [196.00, 246.94,293.66,392.00],  // G B D G
+  ];
+
+  function setupEcho(){
+    delayNode = audioCtx.createDelay();
+    delayNode.delayTime.value = 0.35;
+    feedbackGain = audioCtx.createGain();
+    feedbackGain.gain.value = 0.25;
+    wetGain = audioCtx.createGain();
+    wetGain.gain.value = 0.35;
+    delayNode.connect(feedbackGain).connect(delayNode);
+    delayNode.connect(wetGain).connect(audioCtx.destination);
+  }
+
+  function playNote(freq, time, duration, gainVal){
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(gainVal, time + 0.15);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    gain.connect(delayNode);
+    osc.start(time);
+    osc.stop(time + duration + 0.05);
+  }
+
+  function scheduleLoop(){
+    const now = audioCtx.currentTime;
+    const noteGap = 0.85;
+    progression.forEach((chord, chordIdx)=>{
+      const chordStart = now + chordIdx * chord.length * noteGap;
+      chord.forEach((freq, i)=>{
+        playNote(freq, chordStart + i * noteGap, 2.0, 0.05);
+      });
+      // soft low root note under each chord for warmth
+      playNote(chord[0] / 2, chordStart, chord.length * noteGap + 0.5, 0.035);
+    });
+    const totalDuration = progression.reduce((sum, c)=> sum + c.length * noteGap, 0);
+    loopTimer = setTimeout(scheduleLoop, totalDuration * 1000);
+  }
+
+  toggle.addEventListener('click', ()=>{
+    if(!audioCtx){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      setupEcho();
+    }
+    playing = !playing;
+    toggle.classList.toggle('playing', playing);
+    toggle.querySelector('.label').textContent = playing ? 'Playing for you 🎶' : 'A little tune for you';
+    if(playing){
+      if(audioCtx.state === 'suspended') audioCtx.resume();
+      scheduleLoop();
+    } else {
+      clearTimeout(loopTimer);
+    }
+  });
+})();
+</script>
+</body>
+</html>
